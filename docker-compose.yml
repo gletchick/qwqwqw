@@ -1,0 +1,27 @@
+services:
+  # FastAPI загружает подключённую модель и записывает логи в постоянный том.
+  api:
+    build: ./backend
+    environment:
+      MODEL_PATH: /app/models/best_text_cleaner.keras
+      LOG_PATH: /app/logs/service.log
+    volumes:
+      # Модель доступна только для чтения; именованный том логов доступен для записи.
+      - ./models:/app/models:ro
+      - api-logs:/app/logs
+    ports:
+      - "8000:8000"
+  # Nginx раздаёт страницу и пересылает запросы /api/ внутреннему сервису api.
+  frontend:
+    build: ./frontend
+    environment:
+      API_URL: http://api:8000
+      # Подставляем только API_URL, не изменяя переменные Nginx, например $uri.
+      NGINX_ENVSUBST_FILTER: ^API_URL$
+    ports:
+      - "8080:80"
+    # Это задаёт порядок запуска, но не ждёт готовности приложения.
+    depends_on:
+      - api
+volumes:
+  api-logs:

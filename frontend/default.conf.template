@@ -1,0 +1,16 @@
+server {
+    listen 80;
+    # Оставляем место для служебных данных multipart сверх лимита файла API в 10 МиБ.
+    client_max_body_size 11m;
+    # Убираем префикс /api/ и отправляем запрос сервису Compose через Nginx.
+    location /api/ {
+        proxy_pass ${API_URL}/;
+        proxy_connect_timeout 10s;
+        proxy_read_timeout 120s;
+    }
+    # Раздаём файлы интерфейса непосредственно из образа Nginx.
+    location / {
+        root /usr/share/nginx/html;
+        try_files $uri $uri/ =404;
+    }
+}
